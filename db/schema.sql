@@ -214,3 +214,35 @@ alter table profiles enable row level security;
 -- Owners may read their profile; writes (incl. role/plan) go through server-side
 -- API using the service role so users can never self-promote or self-upgrade.
 create policy "owner read" on profiles for select using (id = auth.uid());
+
+-- ---------- Lock down everything else (Supabase exposes public tables via the anon key) ----------
+-- RLS enabled with NO policy = no access for anon/authenticated. The app reads/writes these
+-- through its server-side database connection (table owner), never from the browser.
+alter table providers enable row level security;
+alter table sources enable row level security;
+alter table discovery_runs enable row level security;
+alter table reports enable row level security;
+alter table organisations enable row level security;
+alter table organisation_submissions enable row level security;
+alter table audit_log enable row level security;
+alter table categories enable row level security;
+alter table category_translations enable row level security;
+alter table countries enable row level security;
+alter table country_translations enable row level security;
+alter table opportunity_categories enable row level security;
+alter table opportunity_countries enable row level security;
+alter table opportunity_translations enable row level security;
+
+-- Public reference data
+create policy "public read" on categories for select using (is_active);
+create policy "public read" on category_translations for select using (true);
+create policy "public read" on countries for select using (true);
+create policy "public read" on country_translations for select using (true);
+create policy "public read" on providers for select using (true);
+-- Join / translation rows are readable only for published opportunities
+create policy "public read published" on opportunity_categories for select
+  using (exists (select 1 from opportunities o where o.id = opportunity_id and o.publication = 'published'));
+create policy "public read published" on opportunity_countries for select
+  using (exists (select 1 from opportunities o where o.id = opportunity_id and o.publication = 'published'));
+create policy "public read published" on opportunity_translations for select
+  using (exists (select 1 from opportunities o where o.id = opportunity_id and o.publication = 'published'));

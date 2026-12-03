@@ -30,7 +30,7 @@ create table category_translations (
 
 create table countries (
   code char(2) primary key,          -- ISO 3166-1 alpha-2
-  region text not null,              -- e.g. Eastern Africa
+  region text,                       -- optional sub-region
   continent text not null
 );
 create table country_translations (

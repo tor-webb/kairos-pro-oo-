@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { CATEGORIES } from "@/lib/categories";
-import { categoryCounts, featuredOpportunities } from "@/lib/opportunities";
+import { categoryCounts, countryCounts, featuredOpportunities } from "@/lib/opportunities";
+import { CONTINENTS } from "@/lib/geo";
+import { WorldMap } from "@/components/WorldMap";
 import { OpportunityCard } from "@/components/OpportunityCard";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +22,7 @@ const STEPS = [
 ];
 
 export default async function Home() {
-  const [featured, counts] = await Promise.all([featuredOpportunities(6), categoryCounts()]);
+  const [featured, counts, cc] = await Promise.all([featuredOpportunities(6), categoryCounts(), countryCounts()]);
 
   return (
     <>
@@ -110,6 +112,20 @@ export default async function Home() {
         </div>
       </section>
 
+      <section id="world" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-20" aria-labelledby="world-h">
+        <h2 id="world-h" className="font-display text-3xl">Explore the world</h2>
+        <p className="mt-2 max-w-2xl text-navy/70">Browse by country or continent, or see remote opportunities. Filters are yours to apply and remove — nothing elsewhere is hidden.</p>
+        <div className="mt-8">
+          <WorldMap counts={cc.status === "ok" ? cc.data : {}} available={cc.status === "ok"} />
+        </div>
+        <div className="mt-6 flex flex-wrap gap-2 text-sm">
+          {CONTINENTS.filter((c) => c.code !== "AN").map((c) => (
+            <Link key={c.slug} href={`/search?continent=${c.slug}`} className="rounded-full border border-navy/20 bg-white px-4 py-2 hover:border-teal">{c.name}</Link>
+          ))}
+          <Link href="/search?remote=1" className="rounded-full border border-navy/20 bg-white px-4 py-2 hover:border-teal">Remote</Link>
+        </div>
+      </section>
+
       <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-20">
         <h2 className="font-display text-3xl">How KAIROS works</h2>
         <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -121,6 +137,32 @@ export default async function Home() {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section id="trust" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-20" aria-labelledby="trust-h">
+        <h2 id="trust-h" className="font-display text-3xl">Trust and transparency</h2>
+        <dl className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            ["How opportunities are discovered", "From official government, university, employer and NGO pages, authorised feeds and partner submissions — collected only where a source’s terms allow."],
+            ["How sources are checked", "Every listing carries its original source and the date we last checked it. New listings are reviewed by our team before they are published."],
+            ["What verification means", "A label shows how a listing was checked. It is separate from whether the opportunity is still open."],
+            ["How deadlines are monitored", "Listings are re-checked regularly, and closed or expired opportunities are clearly marked."],
+            ["Sponsored listings", "Paid promotion is always labelled and never means a listing is verified or endorsed."],
+            ["Report a listing", "Open any listing and use ‘Report a suspicious or incorrect listing’. Reports go to our review queue."],
+          ].map(([t, d]) => (
+            <div key={t} className="rounded-2xl bg-white p-5"><dt className="font-semibold">{t}</dt><dd className="mt-1 text-sm text-navy/70">{d}</dd></div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pt-20" aria-labelledby="org-h">
+        <div className="grid items-center gap-6 rounded-3xl bg-white p-8 sm:grid-cols-[1fr_auto]">
+          <div>
+            <h2 id="org-h" className="font-display text-3xl">For organisations</h2>
+            <p className="mt-2 max-w-2xl text-navy/70">Universities, employers, NGOs, international organisations, government institutions and programme providers can submit opportunities and request partnerships.</p>
+          </div>
+          <Link href="/organisations" className="rounded-full bg-navy px-6 py-3 text-sm font-semibold text-warm">Submit or partner</Link>
+        </div>
       </section>
 
       <section className="mx-auto mt-20 max-w-6xl px-4">

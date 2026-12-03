@@ -1,4 +1,5 @@
 import { getPool } from "./db";
+import { countriesInContinent } from "./geo";
 
 export type Opportunity = {
   id: string;
@@ -23,6 +24,7 @@ export type SearchParams = {
   q?: string;
   category?: string;
   country?: string;
+  continent?: string;
   remote?: boolean;
   limit?: number;
   offset?: number;
@@ -75,6 +77,16 @@ export async function searchOpportunities(
          select 1 from opportunity_countries oc2 where oc2.opportunity_id = o.id and oc2.country_code = $${args.length}))`,
     );
   }
+  if (p.continent) {
+    const codes = countriesInContinent(p.continent);
+    if (codes.length) {
+      const ph = add(codes);
+      where.push(
+        `(o.country_code = any(${ph}::char(2)[]) or exists (
+           select 1 from opportunity_countries oc3 where oc3.opportunity_id = o.id and oc3.country_code = any(${ph}::char(2)[])))`,
+      );
+    }
+  }
   if (p.remote) where.push("o.is_remote = true");
 
   const limit = Math.min(Math.max(p.limit ?? 20, 1), 50);
@@ -114,6 +126,54 @@ export async function categoryCounts(): Promise<Result<Record<string, number>>> 
     return { status: "ok", data: Object.fromEntries(r.rows.map((x) => [x.slug, x.n])) };
   } catch (e) {
     console.error("counts failed", e);
+    return { status: "unavailable", reason: "The opportunity database could not be reached." };
+  }
+}
+
+/** Published-opportunity counts per country (real data only). */
+export async function countryCounts(): Promise<Result<Record<string, number>>> {
+  const pool = getPool();
+  if (!pool) return { status: "unavailable", reason: "Database is not configured." };
+  try {
+    const r = await pool.query(
+      `select code, count(distinct id)::int as n from (
+         select o.id, o.country_code as code from opportunities o where o.publication='published' and o.country_code is not null
+         union all
+         select o.id, oc.country_code from opportunities o join opportunity_countries oc on oc.opportunity_id=o.id
+           where o.publication='published'
+       ) t group by code`,
+    );
+    return { status: "ok", data: Object.fromEntries(r.rows.map((x) => [x.code, x.n])) };
+  } catch (e) {
+    console.error("country counts failed", e);
+    return { status: "unavailable", reason: "The opportunity database could not be reached." };
+  }
+}
+
+export type OpportunityDetail = Opportunity & {
+  description: string | null;
+  eligibility: string | null;
+  qualification_level: string | null;
+  experience_level: string | null;
+  original_language: string;
+  is_sponsored: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function getOpportunity(id: string): Promise<Result<OpportunityDetail | null>> {
+  const pool = getPool();
+  if (!pool) return { status: "unavailable", reason: "Database is not configured." };
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { status: "ok", data: null };
+  try {
+    const r = await pool.query(
+      `${SELECT.replace("o.is_seed", "o.is_seed, o.description, o.eligibility, o.qualification_level, o.experience_level, o.original_language, o.is_sponsored, o.created_at, o.updated_at")}
+       where o.id = $1 and o.publication = 'published' group by o.id, p.name`,
+      [id],
+    );
+    return { status: "ok", data: r.rows[0] ?? null };
+  } catch (e) {
+    console.error("detail failed", e);
     return { status: "unavailable", reason: "The opportunity database could not be reached." };
   }
 }

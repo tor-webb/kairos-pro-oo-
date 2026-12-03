@@ -1,21 +1,24 @@
 import Link from "next/link";
 import { CATEGORIES } from "@/lib/categories";
-import { searchOpportunities } from "@/lib/opportunities";
+import { searchOpportunities, countryCounts } from "@/lib/opportunities";
+import { CONTINENTS, continentBySlug, countryName, isCountryCode } from "@/lib/geo";
 import { OpportunityCard } from "@/components/OpportunityCard";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Explore opportunities — KAIROS" };
 
-type SP = Promise<{ q?: string; category?: string; country?: string; remote?: string }>;
+type SP = Promise<{ q?: string; category?: string; country?: string; continent?: string; remote?: string }>;
 
 export default async function SearchPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const q = sp.q?.trim() || undefined;
   const category = CATEGORIES.some((c) => c.slug === sp.category) ? sp.category : undefined;
-  const country = sp.country && /^[A-Za-z]{2}$/.test(sp.country) ? sp.country.toUpperCase() : undefined;
+  const country = isCountryCode(sp.country) ? sp.country.toUpperCase() : undefined;
+  const continent = continentBySlug(sp.continent)?.slug;
   const remote = sp.remote === "1";
 
-  const result = await searchOpportunities({ q, category, country, remote, limit: 24 });
+  const result = await searchOpportunities({ q, category, country, continent, remote, limit: 24 });
+  const cc = await countryCounts();
 
   // Each active filter renders as a removable chip linking to the URL without it.
   const href = (omit: string) => {
@@ -23,6 +26,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
     if (q && omit !== "q") p.set("q", q);
     if (category && omit !== "category") p.set("category", category);
     if (country && omit !== "country") p.set("country", country);
+    if (continent && omit !== "continent") p.set("continent", continent);
     if (remote && omit !== "remote") p.set("remote", "1");
     const s = p.toString();
     return s ? `/search?${s}` : "/search";
@@ -30,7 +34,8 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
   const chips = [
     q && { k: "q", label: `“${q}”` },
     category && { k: "category", label: CATEGORIES.find((c) => c.slug === category)!.name },
-    country && { k: "country", label: `Country: ${country}` },
+    country && { k: "country", label: `Country: ${countryName(country)}` },
+    continent && { k: "continent", label: `Continent: ${continentBySlug(continent)!.name}` },
     remote && { k: "remote", label: "Remote" },
   ].filter(Boolean) as { k: string; label: string }[];
 
@@ -43,6 +48,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
           className="w-full rounded-full border border-navy/20 bg-white px-6 py-3" />
         {category && <input type="hidden" name="category" value={category} />}
         {country && <input type="hidden" name="country" value={country} />}
+        {continent && <input type="hidden" name="continent" value={continent} />}
         {remote && <input type="hidden" name="remote" value="1" />}
         <button className="rounded-full bg-navy px-8 py-3 font-semibold text-warm">Search</button>
       </form>
@@ -69,6 +75,31 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
           Remote only
         </Link>
       </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-navy/60">Region:</span>
+        {CONTINENTS.filter((c) => c.code !== "AN").map((c) => (
+          <Link key={c.slug} href={`/search?${new URLSearchParams({ ...(q ? { q } : {}), ...(category ? { category } : {}), ...(remote ? { remote: "1" } : {}), continent: c.slug })}`}
+            className={`rounded-full border px-3 py-1 ${c.slug === continent ? "border-teal bg-teal text-white" : "border-navy/20"}`}>
+            {c.name}
+          </Link>
+        ))}
+      </div>
+      {cc.status === "ok" && Object.keys(cc.data).length > 0 && (
+        <form action="/search" className="mt-4 flex items-center gap-2 text-sm">
+          {q && <input type="hidden" name="q" value={q} />}
+          {category && <input type="hidden" name="category" value={category} />}
+          {remote && <input type="hidden" name="remote" value="1" />}
+          <label htmlFor="country" className="text-navy/60">Country:</label>
+          <select id="country" name="country" defaultValue={country ?? ""} className="rounded-lg border border-navy/20 bg-white p-2">
+            <option value="">Anywhere</option>
+            {Object.keys(cc.data).sort((a, b) => countryName(a).localeCompare(countryName(b))).map((c) => (
+              <option key={c} value={c}>{countryName(c)} ({cc.data[c]})</option>
+            ))}
+          </select>
+          <button className="rounded-full border border-navy/20 px-4 py-2">Apply</button>
+        </form>
+      )}
 
       <div className="mt-8">
         {result.status === "unavailable" ? (

@@ -1,11 +1,12 @@
 import Link from "next/link";
 
-// Only links with real destinations. Sign In, language selector and
-// For Organisations are added when their pages/features exist (later milestones).
+// Only links with real destinations. Sign In and the language selector are
+// added when auth and i18n exist (later milestones).
 const LINKS = [
   { href: "/search", label: "Explore" },
   { href: "/#categories", label: "Categories" },
   { href: "/#how-it-works", label: "How It Works" },
+  { href: "/organisations", label: "For Organisations" },
 ];
 
 export function Header() {

@@ -1,4 +1,6 @@
+import Link from "next/link";
 import type { Opportunity } from "@/lib/opportunities";
+import { countryName } from "@/lib/geo";
 
 const VERIFICATION: Record<string, string> = {
   official_source_verified: "Official Source Verified",
@@ -37,7 +39,7 @@ export function OpportunityCard({ o }: { o: Opportunity }) {
       </div>
       <h3 className="font-display text-lg leading-snug text-navy">{o.title}</h3>
       <p className="mt-1 text-sm text-navy/70">
-        {[o.provider, o.is_remote ? "Remote" : o.country_code].filter(Boolean).join(" · ")}
+        {[o.provider, o.is_remote ? "Remote" : o.country_code ? countryName(o.country_code) : null].filter(Boolean).join(" · ")}
       </p>
       <dl className="mt-3 space-y-1 text-sm text-navy/80">
         {money && <div><dt className="inline font-medium">Funding: </dt><dd className="inline capitalize">{money}</dd></div>}
@@ -54,14 +56,10 @@ export function OpportunityCard({ o }: { o: Opportunity }) {
           </div>
         )}
       </dl>
-      <a
-        href={o.source_url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-4 inline-flex w-fit items-center gap-1 text-sm font-semibold text-teal-dark underline-offset-4 hover:underline"
-      >
-        View original source ↗
-      </a>
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+        <Link href={`/opportunities/${o.id}`} className="text-teal-dark underline-offset-4 hover:underline">View details</Link>
+        <a href={o.source_url} target="_blank" rel="noopener noreferrer" className="text-navy/70 underline-offset-4 hover:underline">Original source ↗</a>
+      </div>
     </article>
   );
 }

@@ -21,7 +21,10 @@ Without `DATABASE_URL` the site shows explicit "unavailable" states — it never
 
 Known: the report/submission rate limiter is in-memory per instance; swap for a shared store before heavy traffic.
 
+## Admin control centre (`/admin`)
+Disabled unless `ADMIN_PASSWORD` is set. Provides the moderation queue (approve / reject / suspend / archive / restore), listing editor with duplicate detection, source registry (activation requires a terms review), reports, organisation submissions and an audit log of every action. This is an **interim** password gate (signed httpOnly cookie, server-side checks on every page and action); it is replaced by Supabase Auth + role-based access in the user-accounts milestone.
+
 ## Status
 Milestone 1 (foundation) + slices of 2/3: landing page, real DB-backed search with removable filters, category pages via filters, featured section, `/api/search`, `/api/categories`, `/api/opportunities/featured`.
 
-Also: interactive world map (counts from the database), country/continent/remote filters, opportunity detail pages with provenance, report-a-listing, organisation submissions, trust section.
+Also: admin control centre, interactive world map (counts from the database), country/continent/remote filters, opportunity detail pages with provenance, report-a-listing, organisation submissions, trust section.

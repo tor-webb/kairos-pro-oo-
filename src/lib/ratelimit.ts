@@ -5,7 +5,10 @@ import type { NextRequest } from "next/server";
 const hits = new Map<string, number[]>();
 
 export function rateLimited(req: NextRequest, key: string, max = 5, windowMs = 10 * 60_000): boolean {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return rateLimitedIp(req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown", key, max, windowMs);
+}
+
+export function rateLimitedIp(ip: string, key: string, max = 5, windowMs = 10 * 60_000): boolean {
   const k = `${key}:${ip}`;
   const now = Date.now();
   const recent = (hits.get(k) ?? []).filter((t) => now - t < windowMs);
